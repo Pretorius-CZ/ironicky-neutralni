@@ -205,7 +205,24 @@ def _main(info):
     today = datetime.now(TZ).date()
 
     nahrada = nahrady().get(today.isoformat())
-    if nahrada:                         # ručně zadané video místo lepíku
+    try:                                # mluvící medvěd (vyrábí meme-bot) – stejný citát jako lepík
+        with open(os.path.join(HERE, "medved.json"), encoding="utf-8") as f:
+            medved = json.load(f).get(today.isoformat())
+    except FileNotFoundError:
+        medved = None
+    if medved and medved.get("stav") != "ok":
+        medved = None
+    if medved and not os.path.exists(os.path.join(HERE, "video", medved.get("video", "-"))):
+        print("Medvěd chybí ve video/, vyjde lepík")
+        medved = None
+    if not nahrada and medved and today.weekday() != 6:
+        row = load_row(today_index())
+        video_ig = video_fb = medved["video"]
+        caption_ig, caption_fb = row["caption_ig"], row["caption_fb"]
+        info["nazev"] = f"#{row['index']} 🐻 medvěd"
+        info["text"] = row["quote"]
+        print(f"Medvěd místo lepíku #{row['index']}: {row['quote']}")
+    elif nahrada:                       # ručně zadané video místo lepíku
         video_ig = video_fb = nahrada["video"]
         caption_ig = caption_fb = nahrada["caption"]
         info["nazev"] = "(" + nahrada.get("nazev", "speciál") + ")"
