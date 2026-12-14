@@ -38,13 +38,24 @@ def _check(resp, what):
     return resp
 
 
+def nahrady():
+    """nahrady.json: {"2026-12-15": {"video": "medved_x.mp4", "caption": "…", "text": "…"}}
+    V ten den se místo lepíku zveřejní zadané video; lepík se neztratí, posune se o den."""
+    try:
+        with open(os.path.join(HERE, "nahrady.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+
 def today_index():
-    """Kolik dní od SCHEDULE_START dnes je (denní publikování)."""
+    """Kolik dní od SCHEDULE_START dnes je (denní publikování), bez dní nahrazených jiným videem."""
     start = date.fromisoformat(os.environ.get("SCHEDULE_START", "2026-10-26"))
     today = datetime.now(TZ).date()
     if today < start:
         return 0
-    return (today - start).days
+    posun = sum(1 for d in nahrady() if start <= date.fromisoformat(d) < today)
+    return (today - start).days - posun
 
 
 def load_row(index):
@@ -193,7 +204,14 @@ def main():
 def _main(info):
     today = datetime.now(TZ).date()
 
-    if today.weekday() == 6:            # nedele -> promo (rotace)
+    nahrada = nahrady().get(today.isoformat())
+    if nahrada:                         # ručně zadané video místo lepíku
+        video_ig = video_fb = nahrada["video"]
+        caption_ig = caption_fb = nahrada["caption"]
+        info["nazev"] = "(" + nahrada.get("nazev", "speciál") + ")"
+        info["text"] = nahrada.get("text", "")
+        print("Náhrada za lepík:", video_ig)
+    elif today.weekday() == 6:          # nedele -> promo (rotace)
         variant = promo_variant(today)
         video_ig = f"promo_story_ig_{variant}.mp4"
         video_fb = f"promo_story_fb_{variant}.mp4"
