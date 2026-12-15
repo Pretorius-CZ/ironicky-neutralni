@@ -236,10 +236,10 @@ def _main(info):
     if not nahrada and medved and today.weekday() != 6:
         row = load_row(today_index())
         video_ig = video_fb = medved["video"]
-        caption_ig, caption_fb = row["caption_ig"], row["caption_fb"]
-        info["nazev"] = f"#{row['index']} 🐻 medvěd"
-        info["text"] = row["quote"]
-        print(f"Medvěd místo lepíku #{row['index']}: {row['quote']}")
+        caption_ig = caption_fb = medved.get("caption") or row["caption_ig"]
+        info["nazev"] = "🐻 medvěd"
+        info["text"] = medved.get("text") or row["quote"]
+        print("Medvěd místo lepíku:", info["text"])
     elif nahrada:                       # ručně zadané video místo lepíku
         video_ig = video_fb = nahrada["video"]
         caption_ig = caption_fb = nahrada["caption"]
