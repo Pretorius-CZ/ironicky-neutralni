@@ -125,6 +125,24 @@ def publish_fb(page_token, video_path, caption):
     return data["id"]
 
 
+def publish_fb_reel(page_token, video_path, caption):
+    """FB Reel (větší dosah než běžné video): start -> nahrání -> finish (PUBLISHED). Vrací video_id."""
+    url = f"https://graph.facebook.com/{VER}/{FB_PAGE_ID}/video_reels"
+    start = _check(requests.post(url, data={"upload_phase": "start", "access_token": page_token}, timeout=60),
+                   "FB reel start").json()
+    vid = start["video_id"]
+    with open(video_path, "rb") as f:
+        obsah = f.read()
+    _check(requests.post(start.get("upload_url") or f"https://rupload.facebook.com/video-upload/{VER}/{vid}",
+                         data=obsah, timeout=300,
+                         headers={"Authorization": f"OAuth {page_token}", "offset": "0",
+                                  "file_size": str(len(obsah))}), "FB reel upload")
+    _check(requests.post(url, data={"upload_phase": "finish", "video_id": vid, "video_state": "PUBLISHED",
+                                    "description": caption, "access_token": page_token}, timeout=120),
+           "FB reel finish")
+    return vid
+
+
 def publish_ig(video_url, caption):
     """Reels: vytvoří container, počká na FINISHED, publikuje."""
     init = _check(
@@ -257,12 +275,13 @@ def _main(info):
     fb_chyba = None
     try:
         page_token = get_page_token()
-        fb_id = publish_fb(
-            page_token,
-            os.path.join(HERE, "video", video_fb),
-            caption_fb,
-        )
-        print("FB OK:", fb_id)
+        try:                            # reel má větší dosah; když neprojde, klasické video
+            fb_id = publish_fb_reel(page_token, os.path.join(HERE, "video", video_fb), caption_fb)
+            print("FB REEL OK:", fb_id)
+        except Exception as e:
+            print("FB reel nevyšel, zkouším běžné video:", e)
+            fb_id = publish_fb(page_token, os.path.join(HERE, "video", video_fb), caption_fb)
+            print("FB OK:", fb_id)
     except Exception as e:
         fb_chyba = str(e)[:300]
         print("FB CHYBA (chybí pages_manage_posts?):", e)
@@ -271,7 +290,7 @@ def _main(info):
     print("IG OK:", ig_id)
 
     odkaz = ig_permalink(ig_id)
-    zprava = (f"🟨 Lepík {info['nazev']} zveřejněn na IG" + (" + FB" if not fb_chyba else "") +
+    zprava = (f"🟨 Lepík {info['nazev']} zveřejněn na IG (reel + feed)" + (" + FB reel" if not fb_chyba else "") +
               f"\n\n„{info['text']}“" + (f"\n\n{odkaz}" if odkaz else "") +
               (f"\n\n⚠️ Facebook selhal: {fb_chyba}" if fb_chyba else ""))
     try:
