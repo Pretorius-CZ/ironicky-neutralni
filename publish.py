@@ -289,17 +289,9 @@ def _main(info):
     ig_id = publish_ig(base + "video/" + video_ig, caption_ig)
     print("IG OK:", ig_id)
 
-    odkaz = ig_permalink(ig_id)
-    zprava = (f"🟨 Lepík {info['nazev']} zveřejněn na IG (reel + feed)" + (" + FB reel" if not fb_chyba else "") +
-              f"\n\n„{info['text']}“" + (f"\n\n{odkaz}" if odkaz else "") +
-              (f"\n\n⚠️ Facebook selhal: {fb_chyba}" if fb_chyba else ""))
-    try:
-        with open(os.path.join(HERE, "video", video_ig), "rb") as f:
-            tg("sendVideo", {"caption": zprava[:1000], "supports_streaming": "true"},
-               files={"video": (video_ig, f, "video/mp4")})
-    except OSError:
-        tg("sendMessage", {"text": zprava})
-
+    # do Telegramu jen problém – úspěšné zveřejnění je vidět v kalendáři
+    if fb_chyba:
+        tg("sendMessage", {"text": f"⚠️ {info['nazev']} vyšel na IG, ale Facebook selhal: {fb_chyba}"})
 
 if __name__ == "__main__":
     main()
