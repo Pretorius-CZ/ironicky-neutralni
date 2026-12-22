@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Medvěd Publisher – přihlášení</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 20px;line-height:1.6}code{display:block;word-break:break-all;background:#f4f4f4;padding:12px;border-radius:6px}</style></head>
+<body><h1>🐻 Přihlášení k TikToku</h1><div id="v">Načítám…</div>
+<script>
+const p=new URLSearchParams(location.search);const v=document.getElementById('v');
+if(p.get('code')){v.innerHTML='<p>✅ Hotovo, TikTok účet je propojený. Toto okno můžeš zavřít.</p><p style="color:#888;font-size:.85em">Kód (pro kontrolu):</p><code></code>';v.querySelector('code').textContent=p.get('code');}
+else if(p.get('error')){v.textContent='❌ Přihlášení se nepovedlo: '+p.get('error')+' – '+(p.get('error_description')||'');}
+else v.textContent='Tato stránka slouží jen pro dokončení přihlášení.';
+</script></body></html>
